@@ -1,0 +1,52 @@
+// اختبار: تفاضلي
+// أهداف: arm64-darwin,x86_64-linux
+// خروج: 42
+// تفاضلي: نعم
+// نظير: tests/ar/fs/temporary.sn
+// tempfile.temporary: a temporary directory, a temporary file inside it that
+// is written, shortened through its handle and closed, and a prefix with a
+// path separator, which is invalid input.
+import tempfile.temporary;
+import std.fs.handle;
+import std.fs.attributes;
+import std.fs.metadata;
+import std.fs.mutation;
+import std.fs.error;
+
+def main(): int {
+    let prefix: string = "sultanc-temporary-";
+    let dir: string;
+    match create_temp_dir(&prefix) with
+    | result.err(_) -> { return 1; }
+    | result.ok(made) -> { dir := made; };
+    let path: string;
+    match create_temp_file_in(&dir, &prefix) with
+    | result.err(_) -> { return 2; }
+    | result.ok(file) -> {
+        let data: vector u8 = [1, 2, 3, 4];
+        match file_handle_write(&file.المقبض, &data, 0, 4) with
+        | result.err(_) -> { return 3; }
+        | result.ok(_) -> {};
+        match file_handle_set_len(&file.المقبض, 2) with
+        | result.err(_) -> { return 4; }
+        | result.ok(_) -> {};
+        match close_temp_file(file) with
+        | result.err(_) -> { return 5; }
+        | result.ok(closed) -> { path := closed; };
+    };
+    match path_size(&path) with
+    | result.err(_) -> { return 6; }
+    | result.ok(size) -> { if (size != 2) { return 7; }; };
+    let bad_prefix: string = "a/b";
+    match create_temp_file_in(&dir, &bad_prefix) with
+    | result.err(os_error_class.invalid_input) -> {}
+    | result.err(_) -> { return 8; }
+    | result.ok(_) -> { return 9; };
+    match remove_file(&path) with
+    | result.err(_) -> { return 10; }
+    | result.ok(_) -> {};
+    match remove_directory(&dir) with
+    | result.err(_) -> { return 11; }
+    | result.ok(_) -> {};
+    return 42;
+}
