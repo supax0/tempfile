@@ -1,14 +1,13 @@
 // tempfile.temporary: a temporary directory, a temporary file inside it that
 // is written, shortened through its handle and closed, and a prefix with a
 // path separator, which is invalid input.
-import std.debug.assert;
-import std.process.panic;
+import std.panicking;
 import tempfile.temporary;
 import std.fs.handle;
 import std.fs.attributes;
 import std.fs.metadata;
 import std.fs.mutation;
-import std.fs.error;
+import std.sys.io.error;
 
 @@test
 def a_temporary_file_is_written_and_kept(): unit {
